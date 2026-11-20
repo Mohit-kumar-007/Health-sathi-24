@@ -40,3 +40,18 @@ export function resetPassword(id: string) {
 export function deleteUser(id: string) {
   return api<null>(`/api/admin/users/${id}`, { method: 'DELETE' })
 }
+
+export interface BulkUserInput {
+  loginId: string
+  displayName: string
+  password: string
+}
+
+export type BulkRowResult = { ok: true; loginId: string } | { ok: false; loginId?: string; error: string }
+
+// The server takes a few rows at a time and hashing is slow, so the upload sends the sheet in batches.
+export const BULK_BATCH_SIZE = 10
+
+export function createUsersBulk(users: BulkUserInput[]) {
+  return api<{ results: BulkRowResult[] }>('/api/admin/users/bulk', { method: 'POST', body: { users } })
+}

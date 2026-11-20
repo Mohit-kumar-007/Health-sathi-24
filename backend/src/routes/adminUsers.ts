@@ -23,6 +23,21 @@ const createBody = z.object({
 
 const resetBody = z.object({ password: z.string().min(8).max(72).optional() })
 
+// The upload sheet is sent a few rows at a time. Each row is checked on its own, so one bad row
+// doesn't stop the others, and every message is written for the person reading the sheet.
+const MAX_BULK_ROWS = 50
+const bulkBody = z.object({ users: z.array(z.unknown()).min(1).max(MAX_BULK_ROWS) })
+const bulkRow = z.object({
+  loginId: z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z0-9._-]{3,64}$/, 'ID must be 3 to 64 letters, numbers, dots, dashes or underscores.'),
+  displayName: z.string().trim().min(1, 'Name is missing.').max(100, 'Name is too long (100 characters at most).'),
+  password: z.string().min(8, 'Password must be at least 8 characters.').max(72, 'Password must be at most 72 characters.'),
+})
+
+type BulkResult = { ok: true; loginId: string } | { ok: false; loginId?: string; error: string }
+
 const listQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
@@ -68,6 +83,42 @@ export function createAdminUsersRouter({ destroyUserSessions }: AdminUsersDeps):
       }
       throw error
     }
+  })
+
+  // Creates learner accounts from an uploaded sheet. Passwords come from the sheet, so none are returned.
+  router.post('/bulk', async (req, res) => {
+    const body = bulkBody.safeParse(req.body)
+    if (!body.success) return res.status(400).json({ error: `Send between 1 and ${MAX_BULK_ROWS} rows at a time.` })
+
+    const seen = new Set<string>()
+    const results: BulkResult[] = []
+    for (const item of body.data.users) {
+      const row = bulkRow.safeParse(item)
+      if (!row.success) {
+        results.push({ ok: false, error: row.error.issues[0]?.message ?? 'This row is not valid.' })
+        continue
+      }
+      const loginId = row.data.loginId.toLowerCase()
+      if (seen.has(loginId)) {
+        results.push({ ok: false, loginId, error: 'This ID appears twice in the file.' })
+        continue
+      }
+      seen.add(loginId)
+
+      try {
+        await User.create({
+          loginId,
+          displayName: row.data.displayName,
+          passwordHash: await hashPassword(row.data.password),
+          role: 'learner',
+        })
+        results.push({ ok: true, loginId })
+      } catch (error) {
+        if ((error as { code?: number }).code !== DUPLICATE_KEY_ERROR) throw error
+        results.push({ ok: false, loginId, error: 'That ID is already taken.' })
+      }
+    }
+    res.json({ results })
   })
 
   router.post('/:id/reset-password', async (req, res) => {

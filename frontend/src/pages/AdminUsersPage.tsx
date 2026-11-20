@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { BulkUpload } from '../components/BulkUpload'
 import { CreateUserForm } from '../components/CreateUserForm'
 import { CredentialsNotice } from '../components/CredentialsNotice'
 import { AdminLayout } from '../components/AdminLayout'
@@ -63,6 +64,13 @@ export default function AdminUsersPage() {
     else setPage(1)
   }
 
+  function handleBulkDone() {
+    setNotice(null)
+    setActionError('')
+    if (page === 1) void loadUsers(1)
+    else setPage(1)
+  }
+
   async function handleReset(user: PublicUser) {
     setBusyId(user.id)
     setActionError('')
@@ -115,6 +123,8 @@ export default function AdminUsersPage() {
         )}
 
         <CreateUserForm onCreated={handleCreated} />
+
+        <BulkUpload onDone={handleBulkDone} />
 
         <section aria-labelledby="accounts-heading" className="rounded-2xl border border-pale bg-white p-5 sm:p-6">
           <div className="flex items-baseline justify-between gap-4">

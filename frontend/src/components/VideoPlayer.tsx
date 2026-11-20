@@ -1,4 +1,4 @@
-import { embedUrl, watchUrl } from '../lib/youtube'
+import { embedUrl } from '../lib/youtube'
 
 interface VideoPlayerProps {
   videoId: string | null
@@ -14,26 +14,20 @@ export function VideoPlayer({ videoId, title }: VideoPlayerProps) {
     )
   }
 
+  // The sandbox leaves out allow-popups and allow-top-navigation, so clicking the YouTube logo or title
+  // inside the player does nothing: the learner stays on the site.
   return (
-    <div>
-      <div className="aspect-video overflow-hidden rounded-2xl bg-navy">
-        <iframe
-          key={videoId}
-          className="h-full w-full"
-          src={embedUrl(videoId)}
-          title={title}
-          allow="encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-        />
-      </div>
-      <p className="mt-2 text-sm text-ink-soft">
-        Video not playing?{' '}
-        <a href={watchUrl(videoId)} target="_blank" rel="noopener noreferrer" className="font-medium text-teal-text underline">
-          Watch it on YouTube
-        </a>
-        .
-      </p>
+    <div className="aspect-video overflow-hidden rounded-2xl bg-navy">
+      <iframe
+        key={videoId}
+        className="h-full w-full"
+        src={embedUrl(videoId)}
+        title={title}
+        allow="encrypted-media; picture-in-picture; fullscreen"
+        allowFullScreen
+        sandbox="allow-scripts allow-same-origin allow-presentation"
+        referrerPolicy="strict-origin-when-cross-origin"
+      />
     </div>
   )
 }

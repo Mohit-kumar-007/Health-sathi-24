@@ -29,9 +29,5 @@ export function parseYoutubeId(input: string): string | null {
 
 // The privacy-enhanced player: YouTube sets no tracking cookies until the learner presses play.
 export function embedUrl(videoId: string): string {
-  return `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1`
-}
-
-export function watchUrl(videoId: string): string {
-  return `https://www.youtube.com/watch?v=${videoId}`
+  return `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`
 }

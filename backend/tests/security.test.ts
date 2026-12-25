@@ -170,6 +170,28 @@ describe('admin user management', () => {
     await loggedInAgent('learner1', reset.body.temporaryPassword)
   })
 
+  it('signs the learner out even when the ID in the address is in capitals', async () => {
+    const admin = await loggedInAgent(ADMIN.loginId, ADMIN.password)
+    const { user, temporaryPassword } = await createLearner(admin)
+    await loggedInAgent('learner1', temporaryPassword)
+    const sessions = mongoose.connection.collection('sessions')
+    expect(await sessions.countDocuments({ 'session.userId': user.id })).toBe(1)
+
+    expect((await post(admin, `/api/admin/users/${user.id.toUpperCase()}/reset-password`)).status).toBe(200)
+    expect(await sessions.countDocuments({ 'session.userId': user.id })).toBe(0)
+  })
+
+  it('refuses to reset or delete any admin, whatever the letter case of the ID', async () => {
+    const admin = await loggedInAgent(ADMIN.loginId, ADMIN.password)
+    const other = await User.create({ loginId: 'admin2', displayName: 'Two', passwordHash: 'x', role: 'admin' })
+    const self = await User.findOne({ loginId: ADMIN.loginId })
+    for (const id of [other.id, self!.id, self!.id.toUpperCase()]) {
+      expect((await post(admin, `/api/admin/users/${id}/reset-password`)).status).toBe(400)
+      expect((await admin.delete(`/api/admin/users/${id}`).set('Origin', ORIGIN)).status).toBe(400)
+    }
+    await loggedInAgent(ADMIN.loginId, ADMIN.password)
+  })
+
   it('deletes a learner so they can no longer log in', async () => {
     const admin = await loggedInAgent(ADMIN.loginId, ADMIN.password)
     const { user, temporaryPassword } = await createLearner(admin)

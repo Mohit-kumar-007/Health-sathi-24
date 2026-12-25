@@ -123,19 +123,18 @@ adminUsersRouter.post('/bulk', async (req, res) => {
 adminUsersRouter.post('/:id/reset-password', async (req, res) => {
   const { id } = req.params
   if (!isValidObjectId(id)) return res.status(400).json({ error: 'Invalid user.' })
-  if (id === res.locals.user.id) {
-    return res.status(400).json({ error: "You can't reset your own password here." })
-  }
   const body = resetBody.safeParse(req.body ?? {})
   if (!body.success) return res.status(400).json({ error: 'Passwords must be 8 to 72 characters.' })
 
   const user = await User.findById(id).select('+passwordHash')
   if (!user) return res.status(404).json({ error: 'User not found.' })
+  // Admin passwords, your own included, are only reset with `npm run reset-admin-password`.
+  if (user.role === 'admin') return res.status(400).json({ error: "Admin passwords can't be reset here." })
 
   const temporaryPassword = body.data.password ?? generatePassword()
   user.passwordHash = await hashPassword(temporaryPassword)
   await user.save()
-  await destroyUserSessions(id)
+  await destroyUserSessions(user.id)
 
   res.json({ temporaryPassword })
 })
@@ -143,7 +142,6 @@ adminUsersRouter.post('/:id/reset-password', async (req, res) => {
 adminUsersRouter.delete('/:id', async (req, res) => {
   const { id } = req.params
   if (!isValidObjectId(id)) return res.status(400).json({ error: 'Invalid user.' })
-  if (id === res.locals.user.id) return res.status(400).json({ error: "You can't delete your own account." })
 
   const user = await User.findById(id)
   if (!user) return res.status(404).json({ error: 'User not found.' })
@@ -151,6 +149,6 @@ adminUsersRouter.delete('/:id', async (req, res) => {
 
   await Progress.deleteMany({ userId: user._id })
   await user.deleteOne()
-  await destroyUserSessions(id)
+  await destroyUserSessions(user.id)
   res.status(204).end()
 })

@@ -31,7 +31,7 @@ interface AdminLayoutProps {
 
 export function AdminLayout({ displayName, active, children }: AdminLayoutProps) {
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[16rem_1fr]">
+    <div className="min-h-screen md:grid md:grid-cols-[16rem_minmax(0,1fr)]">
       <aside className="flex flex-col justify-between gap-6 bg-navy p-5 text-white md:min-h-screen">
         <div>
           <a href="/" aria-label="HealthSathi24 home">

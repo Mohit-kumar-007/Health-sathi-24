@@ -3,7 +3,7 @@ import { LegalLayout, LegalSection } from '../components/LegalLayout'
 import { termsOfUse } from '../content/termsOfUse'
 
 const CONTACT_EMAIL = 'contact@healthsathi24.com'
-const UPDATED = '2 November 2026'
+const UPDATED = '26 December 2026'
 
 function Email() {
   return (
@@ -64,10 +64,11 @@ export function PrivacyPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Videos from YouTube">
+      <LegalSection title="Lesson videos">
         <p>
-          Lesson videos are played from YouTube using its privacy-enhanced mode. When you press play, YouTube (Google) may
-          collect information about your viewing under its own policies. See the{' '}
+          Our lesson videos are played from our own website, so no video company is told what you watch. If we add a
+          lesson that uses a YouTube video, it plays in YouTube's privacy-enhanced mode, and YouTube (Google) may collect
+          information about your viewing under its own policies. See the{' '}
           <ExternalLink href="https://policies.google.com/privacy">Google Privacy Policy</ExternalLink>.
         </p>
       </LegalSection>

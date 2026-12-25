@@ -11,6 +11,7 @@ import DashboardPage from './pages/DashboardPage'
 import AdminUsersPage from './pages/AdminUsersPage'
 import AdminCoursesPage from './pages/AdminCoursesPage'
 import AdminCourseEditPage from './pages/AdminCourseEditPage'
+import NotFoundPage from './pages/NotFoundPage'
 import LessonPage from './pages/LessonPage'
 import { ContactPage, PrivacyPage, TermsPage } from './pages/LegalPages'
 
@@ -34,6 +35,8 @@ export default function App() {
 
   const lessonRoute = pathname.match(LESSON_ROUTE)
   if (lessonRoute) return <LessonPage courseSlug={lessonRoute[1]} lessonId={lessonRoute[2]} />
+
+  if (pathname !== '/') return <NotFoundPage />
 
   return (
     <>

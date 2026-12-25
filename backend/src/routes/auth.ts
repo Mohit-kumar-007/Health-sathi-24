@@ -1,7 +1,7 @@
 import { Router, type Request } from 'express'
-import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { config } from '../config'
+import { createLoginLimiters } from '../lib/loginLimits'
 import { DUMMY_HASH, verifyPassword } from '../lib/password'
 import { requireAuth } from '../middleware/auth'
 import { User, toPublicUser } from '../models/User'
@@ -11,13 +11,9 @@ export const authRouter = Router()
 const SESSION_COOKIE = 'hs24.sid'
 const INCORRECT_LOGIN = 'Incorrect ID or password.'
 
-const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: config.NODE_ENV === 'test' ? 1000 : 10,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: { error: 'Too many attempts. Try again later.' },
-})
+const loginLimiters = createLoginLimiters(
+  config.NODE_ENV === 'test' ? { perAccount: 1000, perNetwork: 1000 } : { perAccount: 10, perNetwork: 50 },
+)
 
 const loginBody = z.object({
   loginId: z.string().trim().min(1).max(64),
@@ -28,7 +24,7 @@ function regenerateSession(req: Request): Promise<void> {
   return new Promise((resolve, reject) => req.session.regenerate((error) => (error ? reject(error) : resolve())))
 }
 
-authRouter.post('/login', loginLimiter, async (req, res) => {
+authRouter.post('/login', ...loginLimiters, async (req, res) => {
   const body = loginBody.safeParse(req.body)
   if (!body.success) return res.status(400).json({ error: 'Enter your ID and password.' })
 

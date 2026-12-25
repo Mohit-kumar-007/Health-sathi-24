@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /learn/
+Disallow: /dashboard
+
+Sitemap: https://www.healthsathi24.com/sitemap.xml

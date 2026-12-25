@@ -1,3 +1,4 @@
+import { ownVideoUrl } from '../lib/ownVideos'
 import { embedUrl } from '../lib/youtube'
 
 interface VideoPlayerProps {
@@ -10,6 +11,24 @@ export function VideoPlayer({ videoId, title }: VideoPlayerProps) {
     return (
       <div className="flex aspect-video items-center justify-center rounded-2xl bg-pale text-ink-soft">
         The video for this lesson isn't available yet.
+      </div>
+    )
+  }
+
+  const ownUrl = ownVideoUrl(videoId)
+  if (ownUrl) {
+    // Captions are part of the picture, so there is no separate <track>.
+    return (
+      <div className="aspect-video overflow-hidden rounded-2xl bg-navy">
+        <video
+          key={videoId}
+          className="h-full w-full"
+          src={ownUrl}
+          aria-label={title}
+          controls
+          playsInline
+          preload="metadata"
+        />
       </div>
     )
   }

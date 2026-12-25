@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import type { AdminCategory, ContentStatus, CourseInput } from '../lib/adminContent'
+import { inputClass } from './inputClass'
 
 interface CourseFormProps {
   categories: AdminCategory[]
@@ -8,9 +9,6 @@ interface CourseFormProps {
   // Returns an error message to show, or null when the save worked.
   onSubmit: (input: CourseInput) => Promise<string | null>
 }
-
-const inputClass =
-  'mt-1.5 w-full rounded-xl border-2 border-pale bg-white px-4 py-2.5 text-base text-navy placeholder:text-sage focus:border-teal focus:outline-none'
 
 export function CourseForm({ categories, initial, submitLabel, onSubmit }: CourseFormProps) {
   const uid = useId()

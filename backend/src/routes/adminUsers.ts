@@ -1,14 +1,10 @@
 import { Router } from 'express'
-import { isValidObjectId } from 'mongoose'
+import mongoose, { isValidObjectId } from 'mongoose'
 import { z } from 'zod'
 import { generatePassword, hashPassword } from '../lib/password'
 import { requireAdmin, requireAuth } from '../middleware/auth'
 import { Progress } from '../models/Progress'
 import { User, toPublicUser } from '../models/User'
-
-interface AdminUsersDeps {
-  destroyUserSessions: (userId: string) => Promise<void>
-}
 
 const createBody = z.object({
   loginId: z
@@ -45,116 +41,116 @@ const listQuery = z.object({
 
 const DUPLICATE_KEY_ERROR = 11000
 
-export function createAdminUsersRouter({ destroyUserSessions }: AdminUsersDeps): Router {
-  const router = Router()
-  router.use(requireAuth, requireAdmin)
+async function destroyUserSessions(userId: string): Promise<void> {
+  await mongoose.connection.collection('sessions').deleteMany({ 'session.userId': userId })
+}
 
-  router.get('/', async (req, res) => {
-    const query = listQuery.safeParse(req.query)
-    if (!query.success) return res.status(400).json({ error: 'Invalid page or limit.' })
-    const { page, limit } = query.data
+export const adminUsersRouter = Router()
+adminUsersRouter.use(requireAuth, requireAdmin)
 
-    const [users, total] = await Promise.all([
-      User.find().sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
-      User.countDocuments(),
-    ])
-    res.json({ users: users.map(toPublicUser), total, page, limit })
-  })
+adminUsersRouter.get('/', async (req, res) => {
+  const query = listQuery.safeParse(req.query)
+  if (!query.success) return res.status(400).json({ error: 'Invalid page or limit.' })
+  const { page, limit } = query.data
 
-  // The generated password is returned once, here; only its hash is stored.
-  router.post('/', async (req, res) => {
-    const body = createBody.safeParse(req.body)
-    if (!body.success) {
-      return res.status(400).json({ error: body.error.issues[0]?.message ?? 'Invalid request.' })
+  const [users, total] = await Promise.all([
+    User.find().sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+    User.countDocuments(),
+  ])
+  res.json({ users: users.map(toPublicUser), total })
+})
+
+// The generated password is returned once, here; only its hash is stored.
+adminUsersRouter.post('/', async (req, res) => {
+  const body = createBody.safeParse(req.body)
+  if (!body.success) {
+    return res.status(400).json({ error: body.error.issues[0]?.message ?? 'Invalid request.' })
+  }
+
+  const temporaryPassword = body.data.password ?? generatePassword()
+  try {
+    const user = await User.create({
+      loginId: body.data.loginId,
+      displayName: body.data.displayName,
+      passwordHash: await hashPassword(temporaryPassword),
+      role: 'learner',
+    })
+    res.status(201).json({ user: toPublicUser(user), temporaryPassword })
+  } catch (error) {
+    if ((error as { code?: number }).code === DUPLICATE_KEY_ERROR) {
+      return res.status(409).json({ error: 'That login ID is already taken.' })
     }
+    throw error
+  }
+})
 
-    const temporaryPassword = body.data.password ?? generatePassword()
+// Creates learner accounts from an uploaded sheet. Passwords come from the sheet, so none are returned.
+adminUsersRouter.post('/bulk', async (req, res) => {
+  const body = bulkBody.safeParse(req.body)
+  if (!body.success) return res.status(400).json({ error: `Send between 1 and ${MAX_BULK_ROWS} rows at a time.` })
+
+  const seen = new Set<string>()
+  const results: BulkResult[] = []
+  for (const item of body.data.users) {
+    const row = bulkRow.safeParse(item)
+    if (!row.success) {
+      results.push({ ok: false, error: row.error.issues[0]?.message ?? 'This row is not valid.' })
+      continue
+    }
+    const loginId = row.data.loginId.toLowerCase()
+    if (seen.has(loginId)) {
+      results.push({ ok: false, loginId, error: 'This ID appears twice in the file.' })
+      continue
+    }
+    seen.add(loginId)
+
     try {
-      const user = await User.create({
-        loginId: body.data.loginId,
-        displayName: body.data.displayName,
-        passwordHash: await hashPassword(temporaryPassword),
+      await User.create({
+        loginId,
+        displayName: row.data.displayName,
+        passwordHash: await hashPassword(row.data.password),
         role: 'learner',
       })
-      res.status(201).json({ user: toPublicUser(user), temporaryPassword })
+      results.push({ ok: true, loginId })
     } catch (error) {
-      if ((error as { code?: number }).code === DUPLICATE_KEY_ERROR) {
-        return res.status(409).json({ error: 'That login ID is already taken.' })
-      }
-      throw error
+      if ((error as { code?: number }).code !== DUPLICATE_KEY_ERROR) throw error
+      results.push({ ok: false, loginId, error: 'That ID is already taken.' })
     }
-  })
+  }
+  res.json({ results })
+})
 
-  // Creates learner accounts from an uploaded sheet. Passwords come from the sheet, so none are returned.
-  router.post('/bulk', async (req, res) => {
-    const body = bulkBody.safeParse(req.body)
-    if (!body.success) return res.status(400).json({ error: `Send between 1 and ${MAX_BULK_ROWS} rows at a time.` })
+adminUsersRouter.post('/:id/reset-password', async (req, res) => {
+  const { id } = req.params
+  if (!isValidObjectId(id)) return res.status(400).json({ error: 'Invalid user.' })
+  if (id === res.locals.user.id) {
+    return res.status(400).json({ error: "You can't reset your own password here." })
+  }
+  const body = resetBody.safeParse(req.body ?? {})
+  if (!body.success) return res.status(400).json({ error: 'Passwords must be 8 to 72 characters.' })
 
-    const seen = new Set<string>()
-    const results: BulkResult[] = []
-    for (const item of body.data.users) {
-      const row = bulkRow.safeParse(item)
-      if (!row.success) {
-        results.push({ ok: false, error: row.error.issues[0]?.message ?? 'This row is not valid.' })
-        continue
-      }
-      const loginId = row.data.loginId.toLowerCase()
-      if (seen.has(loginId)) {
-        results.push({ ok: false, loginId, error: 'This ID appears twice in the file.' })
-        continue
-      }
-      seen.add(loginId)
+  const user = await User.findById(id).select('+passwordHash')
+  if (!user) return res.status(404).json({ error: 'User not found.' })
 
-      try {
-        await User.create({
-          loginId,
-          displayName: row.data.displayName,
-          passwordHash: await hashPassword(row.data.password),
-          role: 'learner',
-        })
-        results.push({ ok: true, loginId })
-      } catch (error) {
-        if ((error as { code?: number }).code !== DUPLICATE_KEY_ERROR) throw error
-        results.push({ ok: false, loginId, error: 'That ID is already taken.' })
-      }
-    }
-    res.json({ results })
-  })
+  const temporaryPassword = body.data.password ?? generatePassword()
+  user.passwordHash = await hashPassword(temporaryPassword)
+  await user.save()
+  await destroyUserSessions(id)
 
-  router.post('/:id/reset-password', async (req, res) => {
-    const { id } = req.params
-    if (!isValidObjectId(id)) return res.status(400).json({ error: 'Invalid user.' })
-    if (id === res.locals.user.id) {
-      return res.status(400).json({ error: "You can't reset your own password here." })
-    }
-    const body = resetBody.safeParse(req.body ?? {})
-    if (!body.success) return res.status(400).json({ error: 'Passwords must be 8 to 72 characters.' })
+  res.json({ temporaryPassword })
+})
 
-    const user = await User.findById(id).select('+passwordHash')
-    if (!user) return res.status(404).json({ error: 'User not found.' })
+adminUsersRouter.delete('/:id', async (req, res) => {
+  const { id } = req.params
+  if (!isValidObjectId(id)) return res.status(400).json({ error: 'Invalid user.' })
+  if (id === res.locals.user.id) return res.status(400).json({ error: "You can't delete your own account." })
 
-    const temporaryPassword = body.data.password ?? generatePassword()
-    user.passwordHash = await hashPassword(temporaryPassword)
-    await user.save()
-    await destroyUserSessions(id)
+  const user = await User.findById(id)
+  if (!user) return res.status(404).json({ error: 'User not found.' })
+  if (user.role === 'admin') return res.status(400).json({ error: "Admin accounts can't be deleted here." })
 
-    res.json({ temporaryPassword })
-  })
-
-  router.delete('/:id', async (req, res) => {
-    const { id } = req.params
-    if (!isValidObjectId(id)) return res.status(400).json({ error: 'Invalid user.' })
-    if (id === res.locals.user.id) return res.status(400).json({ error: "You can't delete your own account." })
-
-    const user = await User.findById(id)
-    if (!user) return res.status(404).json({ error: 'User not found.' })
-    if (user.role === 'admin') return res.status(400).json({ error: "Admin accounts can't be deleted here." })
-
-    await Progress.deleteMany({ userId: user._id })
-    await user.deleteOne()
-    await destroyUserSessions(id)
-    res.status(204).end()
-  })
-
-  return router
-}
+  await Progress.deleteMany({ userId: user._id })
+  await user.deleteOne()
+  await destroyUserSessions(id)
+  res.status(204).end()
+})

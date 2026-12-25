@@ -5,7 +5,6 @@ import { slugify } from '../lib/slug'
 import { parseYoutubeId } from '../lib/youtube'
 import { requireAdmin, requireAuth } from '../middleware/auth'
 import { Category } from '../models/Category'
-import { Chapter } from '../models/Chapter'
 import { CONTENT_STATUSES, Course, type ICourse } from '../models/Course'
 import { Lesson, type ILesson } from '../models/Lesson'
 import { Progress } from '../models/Progress'
@@ -184,7 +183,6 @@ adminContentRouter.delete('/courses/:id', async (req, res) => {
   if (!course) return res.status(404).json({ error: 'Course not found.' })
   await Promise.all([
     Lesson.deleteMany({ courseId: course._id }),
-    Chapter.deleteMany({ courseId: course._id }),
     Progress.deleteMany({ courseId: course._id }),
   ])
   await course.deleteOne()

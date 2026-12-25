@@ -15,7 +15,6 @@ export interface Course {
   title: string
   slug: string
   description: string
-  thumbnailRef: string | null
   categoryId: string
   lessonCount: number
 }

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { CheckIcon } from '../components/CheckIcon'
 import { LearnerHeader } from '../components/LearnerHeader'
 import { LessonList } from '../components/LessonList'
 import { Markdown } from '../components/Markdown'
 import { VideoPlayer } from '../components/VideoPlayer'
+import { redirectIfSignedOut } from '../lib/auth'
 import {
   getCourse,
   getLesson,
@@ -32,12 +34,6 @@ function withCompletion(ids: Set<string>, lessonId: string, isCompleted: boolean
   return next
 }
 
-function signOutIfExpired(status: number): boolean {
-  if (status !== 401) return false
-  window.location.replace('/login')
-  return true
-}
-
 export default function LessonPage({ courseSlug, lessonId }: LessonPageProps) {
   const current = useCurrentUser()
   const isReady = current.status === 'ready'
@@ -55,7 +51,7 @@ export default function LessonPage({ courseSlug, lessonId }: LessonPageProps) {
     setCourse(null)
     setError('')
     Promise.all([getCourse(courseSlug), listProgress()]).then(([courseResult, progressResult]) => {
-      if (!isActive || signOutIfExpired(courseResult.status)) return
+      if (!isActive || redirectIfSignedOut(courseResult.status)) return
       if (courseResult.status === 404) return setError('We could not find that course.')
       if (!courseResult.ok || !courseResult.data) return setError(courseResult.error)
       setCourse({ detail: courseResult.data.course, lessons: courseResult.data.lessons })
@@ -81,7 +77,7 @@ export default function LessonPage({ courseSlug, lessonId }: LessonPageProps) {
     setLesson(null)
     setSaveError('')
     getLesson(lessonId).then((result) => {
-      if (!isActive || signOutIfExpired(result.status)) return
+      if (!isActive || redirectIfSignedOut(result.status)) return
       if (!result.ok || !result.data) return setError(result.status === 404 ? 'We could not find that lesson.' : result.error)
       if (result.data.lesson.courseSlug !== courseSlug) return setError('We could not find that lesson.')
       setError('')
@@ -105,7 +101,7 @@ export default function LessonPage({ courseSlug, lessonId }: LessonPageProps) {
 
     const result = await setLessonCompleted(lesson.id, willComplete)
     setIsSaving(false)
-    if (signOutIfExpired(result.status)) return
+    if (redirectIfSignedOut(result.status)) return
     if (!result.ok) {
       setCompletedIds((ids) => withCompletion(ids, lesson.id, !willComplete))
       setSaveError("We couldn't save your progress. Try again.")
@@ -201,9 +197,7 @@ export default function LessonPage({ courseSlug, lessonId }: LessonPageProps) {
                       }`}
                     >
                       {isCompleted && (
-                        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M5 12.5l4.5 4.5L19 7.5" />
-                        </svg>
+                        <CheckIcon className="h-4 w-4" />
                       )}
                       {isCompleted ? 'Completed' : 'Mark as complete'}
                     </button>

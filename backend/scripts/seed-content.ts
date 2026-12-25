@@ -9,7 +9,6 @@ import mongoose, { type Types } from 'mongoose'
 import { z } from 'zod'
 import { config } from '../src/config'
 import { Category, ICON_KEYS } from '../src/models/Category'
-import { Chapter } from '../src/models/Chapter'
 import { Course } from '../src/models/Course'
 import { Lesson } from '../src/models/Lesson'
 import { Progress } from '../src/models/Progress'
@@ -63,7 +62,6 @@ if (isReset) {
   await Promise.all([
     Progress.deleteMany({}),
     Lesson.deleteMany({}),
-    Chapter.deleteMany({}),
     Course.deleteMany({}),
     Category.deleteMany({}),
   ])

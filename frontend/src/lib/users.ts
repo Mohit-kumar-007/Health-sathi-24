@@ -13,8 +13,6 @@ export interface PublicUser {
 export interface UserList {
   users: PublicUser[]
   total: number
-  page: number
-  limit: number
 }
 
 export interface NewUserInput {

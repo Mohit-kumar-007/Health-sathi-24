@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { createUser } from '../lib/users'
+import { inputClass } from './inputClass'
 
 interface CreateUserFormProps {
   onCreated: (loginId: string, password: string) => void
@@ -7,9 +8,6 @@ interface CreateUserFormProps {
 
 const LOGIN_ID_PATTERN = /^[a-zA-Z0-9._-]{3,64}$/
 const MIN_PASSWORD_LENGTH = 8
-
-const inputClass =
-  'mt-1.5 w-full rounded-xl border-2 border-pale bg-white px-4 py-2.5 text-base text-navy placeholder:text-sage focus:border-teal focus:outline-none'
 
 export function CreateUserForm({ onCreated }: CreateUserFormProps) {
   const [loginId, setLoginId] = useState('')

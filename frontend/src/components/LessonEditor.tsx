@@ -3,6 +3,7 @@ import type { AdminLesson, ContentStatus, LessonInput } from '../lib/adminConten
 import { parseYoutubeId } from '../lib/youtube'
 import { Markdown } from './Markdown'
 import { VideoPlayer } from './VideoPlayer'
+import { inputClass } from './inputClass'
 
 interface LessonEditorProps {
   initial?: AdminLesson
@@ -10,9 +11,6 @@ interface LessonEditorProps {
   onSave: (input: LessonInput) => Promise<string | null>
   onCancel: () => void
 }
-
-const inputClass =
-  'mt-1.5 w-full rounded-xl border-2 border-pale bg-white px-4 py-2.5 text-base text-navy placeholder:text-sage focus:border-teal focus:outline-none'
 
 export function LessonEditor({ initial, onSave, onCancel }: LessonEditorProps) {
   const uid = useId()

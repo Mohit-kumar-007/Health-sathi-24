@@ -111,8 +111,7 @@ describe('courses', () => {
   it('counts only published lessons', async () => {
     const category = await addCategory('mind', 1)
     const course = await addCourse(category._id, 'sleep')
-    const chapter = await ctx.models.Chapter.create({ courseId: course._id, title: 'Basics', status: 'published' })
-    const base = { courseId: course._id, chapterId: chapter._id }
+    const base = { courseId: course._id }
     await ctx.models.Lesson.create({ ...base, title: 'One', status: 'published' })
     await ctx.models.Lesson.create({ ...base, title: 'Two', status: 'published' })
     await ctx.models.Lesson.create({ ...base, title: 'Draft', status: 'draft' })

@@ -233,14 +233,6 @@ describe('cross-origin access', () => {
   })
 })
 
-describe('status page', () => {
-  it('shows that the backend is working at the root address', async () => {
-    const response = await request(app).get('/')
-    expect(response.status).toBe(200)
-    expect(response.text).toContain('HealthSathi24 backend is working')
-  })
-})
-
 describe('logout', () => {
   it('ends the session', async () => {
     const admin = await loggedInAgent(ADMIN.loginId, ADMIN.password)

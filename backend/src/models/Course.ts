@@ -8,7 +8,6 @@ export interface ICourse {
   title: string
   slug: string
   description: string
-  thumbnailRef?: string
   sortOrder: number
   status: ContentStatus
   createdBy?: Types.ObjectId
@@ -23,7 +22,6 @@ const courseSchema = new Schema<ICourse>(
     title: { type: String, required: true, trim: true, maxlength: 150 },
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true, maxlength: 150 },
     description: { type: String, required: true, trim: true, maxlength: 500 },
-    thumbnailRef: { type: String, trim: true, maxlength: 300 },
     sortOrder: { type: Number, default: 0 },
     status: { type: String, enum: [...CONTENT_STATUSES], default: 'draft', required: true },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },

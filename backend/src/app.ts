@@ -6,7 +6,7 @@ import helmet from 'helmet'
 import { config } from './config'
 import { SESSION_IDLE_MS, requireSameOrigin } from './middleware/auth'
 import { authRouter } from './routes/auth'
-import { createAdminUsersRouter } from './routes/adminUsers'
+import { adminUsersRouter } from './routes/adminUsers'
 import { adminContentRouter } from './routes/adminContent'
 import { contentRouter } from './routes/content'
 import { progressRouter } from './routes/progress'
@@ -45,32 +45,13 @@ export function createApp() {
     }),
   )
 
-  async function destroyUserSessions(userId: string): Promise<void> {
-    const sessions = await store.collectionP
-    await sessions.deleteMany({ 'session.userId': userId })
-  }
-
-  app.get('/', (_req, res) => {
-    res
-      .type('html')
-      .send(
-        '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
-          '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-          '<title>HealthSathi24 backend</title></head>' +
-          '<body style="font-family:system-ui,sans-serif;max-width:34rem;margin:4rem auto;padding:0 1rem;color:#16284b">' +
-          '<h1>HealthSathi24 backend is working</h1>' +
-          `<p>The API is running. Open the website at <a href="${config.CLIENT_ORIGIN}">${config.CLIENT_ORIGIN}</a>.</p>` +
-          '<p><a href="/api/health">Health check</a></p></body></html>',
-      )
-  })
-
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' })
   })
 
   app.use('/api', requireSameOrigin)
   app.use('/api/auth', authRouter)
-  app.use('/api/admin/users', createAdminUsersRouter({ destroyUserSessions }))
+  app.use('/api/admin/users', adminUsersRouter)
   app.use('/api/admin', adminContentRouter)
   app.use('/api/progress', progressRouter)
   app.use('/api', contentRouter)

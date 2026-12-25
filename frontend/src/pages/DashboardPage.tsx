@@ -1,14 +1,9 @@
 import { useEffect, useState } from 'react'
 import { CourseCard } from '../components/CourseCard'
 import { LearnerHeader } from '../components/LearnerHeader'
+import { redirectIfSignedOut } from '../lib/auth'
 import { listCategories, listCourses, listProgress, type Category, type Course } from '../lib/content'
 import { useCurrentUser } from '../lib/useCurrentUser'
-
-function redirectIfSignedOut(status: number): boolean {
-  if (status !== 401) return false
-  window.location.replace('/login')
-  return true
-}
 
 function Courses({ displayName }: { displayName: string }) {
   const [categories, setCategories] = useState<Category[]>([])

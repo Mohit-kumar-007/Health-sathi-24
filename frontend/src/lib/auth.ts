@@ -2,6 +2,13 @@ import { api, apiUrl } from './api'
 
 export type LoginResult = { ok: true } | { ok: false; message: string }
 
+// Sends someone whose session has ended to the login page. Returns true when it did.
+export function redirectIfSignedOut(status: number): boolean {
+  if (status !== 401) return false
+  window.location.replace('/login')
+  return true
+}
+
 export async function logout(): Promise<void> {
   await api<null>('/api/auth/logout', { method: 'POST', body: {} })
   window.location.assign('/login')

@@ -50,7 +50,6 @@ contentRouter.get('/courses', requireAuth, async (req, res) => {
       title: course.title,
       slug: course.slug,
       description: course.description,
-      thumbnailRef: course.thumbnailRef ?? null,
       categoryId: String(course.categoryId),
       lessonCount: lessonCounts.get(course.id as string) ?? 0,
     })),

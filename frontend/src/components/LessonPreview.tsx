@@ -1,3 +1,5 @@
+import { CheckIcon } from './CheckIcon'
+
 type LessonState = 'done' | 'current' | 'todo'
 
 interface PreviewLesson {
@@ -16,9 +18,7 @@ function StateIcon({ state }: { state: LessonState }) {
   if (state === 'done') {
     return (
       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-white" role="img" aria-label="Completed">
-        <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M5 12.5l4.5 4.5L19 7.5" />
-        </svg>
+        <CheckIcon className="h-3 w-3" />
       </span>
     )
   }

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { CheckIcon } from '../components/CheckIcon'
 import { Logo, LogoMark } from '../components/Logo'
 import { login } from '../lib/auth'
 
@@ -77,9 +78,7 @@ export default function LoginPage() {
             {BENEFITS.map((benefit) => (
               <li key={benefit} className="flex items-center gap-3 text-white/90">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-leaf text-white">
-                  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M5 12.5l4.5 4.5L19 7.5" />
-                  </svg>
+                  <CheckIcon className="h-3.5 w-3.5" />
                 </span>
                 {benefit}
               </li>
